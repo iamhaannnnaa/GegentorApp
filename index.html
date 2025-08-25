@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gegentor-Analyzer </title>
+  <style>
+    :root {
+      --bg: #0f172a; /* slate-900 */
+      --card: #111827; /* gray-900 */
+      --muted: #94a3b8; /* slate-400 */
+      --text: #e5e7eb; /* gray-200 */
+      --accent: #22c55e; /* green-500 */
+      --accent-2: #3b82f6; /* blue-500 */
+      --danger: #ef4444; /* red-500 */
+      --ring: rgba(34,197,94,0.4);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 80% -10%, #1f2937 0%, var(--bg) 60%);
+      color: var(--text);
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 24px; }
+    .app-title { font-size: 28px; font-weight: 800; letter-spacing: 0.2px; }
+    .sub { color: var(--muted); margin-top: 4px; }
+    .card { background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 14px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.04); backdrop-filter: blur(4px);
+      color: var(--text); text-decoration: none; font-weight: 700; cursor: pointer;
+      transition: transform .06s ease, box-shadow .15s ease, border-color .2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.18); }
+    .btn:active { transform: translateY(0); }
+    .btn.primary { background: linear-gradient(180deg, rgba(34,197,94,0.18), rgba(34,197,94,0.08)); border-color: rgba(34,197,94,0.35); box-shadow: 0 6px 18px rgba(34,197,94,0.22); }
+    .btn.secondary { background: linear-gradient(180deg, rgba(59,130,246,0.18), rgba(59,130,246,0.08)); border-color: rgba(59,130,246,0.35); box-shadow: 0 6px 18px rgba(59,130,246,0.22); }
+    .btn.danger { background: linear-gradient(180deg, rgba(239,68,68,0.18), rgba(239,68,68,0.08)); border-color: rgba(239,68,68,0.35); box-shadow: 0 6px 18px rgba(239,68,68,0.22); }
+    .btn.small { padding: 10px 12px; font-weight: 600; border-radius: 10px; }
+    .section-title { font-size: 18px; font-weight: 800; margin: 10px 0 6px; }
+    .muted { color: var(--muted); }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .chip { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); font-weight: 600; }
+    .option { padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); cursor: pointer; font-weight: 700; text-align: center; }
+    .option:hover { border-color: rgba(255,255,255,0.18); }
+    .option.selected { outline: 3px solid var(--ring); border-color: rgba(34,197,94,0.45); }
+    .spacer { height: 12px; }
+    .divider { height: 1px; background: rgba(255,255,255,0.08); margin: 12px 0; }
+    .table { width: 100%; border-collapse: collapse; }
+    .table th, .table td { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; }
+    .table th { color: var(--muted); font-weight: 700; font-size: 13px; }
+    .right { text-align: right; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { padding: 8px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); }
+    .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.4); color: #d1fae5; padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 20px rgba(0,0,0,0.35); display:none; }
+    .pill.selected {
+       background: rgba(34,197,94,0.25);
+       border-color: rgba(34,197,94,0.6);
+    }
+  
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="row" style="justify-content: space-between; align-items: flex-end; gap: 12px;">
+      <div>
+        <div class="app-title">⚽️ Gegentor‑Analyzer</div>
+        <div class="sub">Offline‑fähig • Kein Login • Daten bleiben im Browser (IndexedDB) • Export möglich</div>
+      </div>
+      <div class="row">
+        <button class="btn small" id="btnExport">Export</button>
+        <button class="btn small danger" id="btnWipe">Alles löschen</button>
+      </div>
+    </div>
+
+    <!-- HOME VIEW -->
+    <div id="view-home" class="card" style="margin-top: 16px;">
+      <div class="grid grid-2">
+        <div>
+          <div class="section-title">Schnellstart</div>
+          <p class="muted">Tippe auf den großen Button, um ein neues Gegentor zu erfassen. Danach kannst du zur Statistik wechseln und filtern.</p>
+          <div class="spacer"></div>
+          <button class="btn primary" id="btnNew" style="width:100%; font-size: 20px; padding: 22px;">➕ Gegentor erfassen</button>
+          <div class="spacer"></div>
+          <button class="btn secondary" id="btnStats" style="width:100%;">📊 Statistik ansehen</button>
+        </div>
+        <div>
+          <div class="section-title">Überblick</div>
+          <div class="row" id="overview"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WIZARD VIEW -->
+    <div id="view-wizard" class="card" style="margin-top: 16px; display:none">
+      <div class="row" style="justify-content: space-between;">
+        <div class="section-title" id="wizardTitle">Gegentor erfassen</div>
+        <div class="row">
+          <button class="btn small" id="btnBack">⬅️ Zurück</button>
+          <button class="btn small" id="btnCancel">🏠 Abbrechen</button>
+        </div>
+      </div>
+      <div id="stepContainer"></div>
+    </div>
+
+    <!-- STATS VIEW -->
+    <div id="view-stats" class="card" style="margin-top: 16px; display:none">
+      <div class="row" style="justify-content: space-between; align-items:center;">
+        <div class="section-title">Statistik & Filter</div>
+        <button class="btn small" id="btnHome">🏠 Start</button>
+      </div>
+      <div class="grid grid-2">
+        <div>
+          <div class="section-title">Filter</div>
+          <div id="filters"></div>
+          <div class="spacer"></div>
+          <button class="btn" id="btnClearFilters">Filter zurücksetzen</button>
+        </div>
+        <div>
+          <div class="section-title">Ergebnisse</div>
+          <table class="table" id="statsTable">
+            <thead>
+              <tr><th>Merkmal</th><th>Option</th><th class="right">Anzahl</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div class="divider"></div>
+          <div id="totalBox" class="muted"></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="section-title">Rohdaten (neueste zuerst)</div>
+      <table class="table" id="rawTable">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+      <div class="divider"></div>
+      <div style="height:32px"></div>   
+      <div class="section-title">Gesamtübersicht</div>
+     <div id="summaryBox"></div>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Gespeichert ✅</div>
+
+<script>
+/***********************
+ *  MODELL
+ ************************/
+const MODEL = {
+  root: {
+    id: "geg",
+    type: "category",
+    label: "Gegentor",
+    children: [
+      { id: "k1", type: "category", label: "Schüsse im 16er", children: [
+        { id: "k1z1", type: "analysisLink", label: "Zone 1", analysisRef: "ANL_S16" },
+        { id: "k1z2", type: "analysisLink", label: "Zone 2", analysisRef: "ANL_S16" },
+        { id: "k1z3", type: "analysisLink", label: "Zone 3", analysisRef: "ANL_S16" },
+      ]},
+
+      { id: "k2", type: "category", label: "Hereingaben", children: [
+        { id: "k2f", type: "category", label: "Flanke", children: [
+          { id: "k2f_hf", type: "category", label: "Halbfeld", children: [
+            { id: "k2f_hf_f",   type: "analysisLink", label: "Flanke an sich", analysisRef: "ANL_FLK" },
+            { id: "k2f_hf_eka", type: "category",     label: "Ein‑Kontakt‑Abschluss", children: [
+              { id: "k2f_hf_eka_v", type: "analysisLink", label: "Volley",   analysisRef: "ANL_FLK" },
+              { id: "k2f_hf_eka_k", type: "analysisLink", label: "Kopfball", analysisRef: "ANL_FLK" },
+            ]},
+          ]},
+          { id: "k2f_seit", type: "category", label: "Seitlich", children: [
+            { id: "k2f_seit_f",   type: "analysisLink", label: "Flanke an sich", analysisRef: "ANL_FLK" },
+            { id: "k2f_seit_eka", type: "category",     label: "Ein‑Kontakt‑Abschluss", children: [
+              { id: "k2f_seit_eka_v", type: "analysisLink", label: "Volley",   analysisRef: "ANL_FLK" },
+              { id: "k2f_seit_eka_k", type: "analysisLink", label: "Kopfball", analysisRef: "ANL_FLK" },
+            ]},
+          ]},
+          { id: "k2f_mit", type: "category", label: "Mittig", children: [
+            { id: "k2f_mit_f",   type: "analysisLink", label: "Flanke an sich", analysisRef: "ANL_FLK" },
+            { id: "k2f_mit_eka", type: "category",     label: "Ein‑Kontakt‑Abschluss", children: [
+              { id: "k2f_mit_eka_v", type: "analysisLink", label: "Volley",   analysisRef: "ANL_FLK" },
+              { id: "k2f_mit_eka_k", type: "analysisLink", label: "Kopfball", analysisRef: "ANL_FLK" },
+            ]},
+          ]},
+        ]},
+        { id: "k2std", type: "category", label: "Standards", children: [
+          { id: "k2std_eck", type: "analysisLink", label: "Eckball",           analysisRef: "ANL_STD" },
+          { id: "k2std_fr",  type: "analysisLink", label: "Freistoß/Flanke",   analysisRef: "ANL_STD" },
+          { id: "k2std_elf", type: "analysisLink", label: "Elfmeter/Cut",      analysisRef: "ANL_STD" },
+        ]},
+      ]},
+
+      { id: "k3", type: "category", label: "1 gegen 1", children: [
+        { id: "k3_frei", type: "analysisLink", label: "Freies 1v1", analysisRef: "ANL_1V1" },
+        { id: "k3_pass", type: "analysisLink", label: "Nach Pass",  analysisRef: "ANL_1V1" },
+      ]},
+
+      { id: "k4", type: "category", label: "Distanzschuss", children: [
+        { id: "k4_a", type: "analysisLink", label: "Zone A", analysisRef: "ANL_DIST" },
+        { id: "k4_b", type: "analysisLink", label: "Zone B", analysisRef: "ANL_DIST" },
+      ]},
+
+      { id: "k5", type: "category", label: "Nachschuss", children: [
+        { id: "k5_abg",      type: "analysisLink", label: "Abgefälschter Schuss (Verteidiger)", analysisRef: "ANL_NACH" },
+        { id: "k5_gehalten", type: "analysisLink", label: "Gehaltener Ball",                     analysisRef: "ANL_NACH" },
+      ]},
+    ]
+  },
+
+  analysisBlocks: [
+    { id:"ANL_S16",  label:"Analyse (Schüsse im 16er)", sections:[
+      { title:"Entscheidung", items:["technisch","taktisch"] },
+      { title:"Technik",     items:["Abdruck","Tauchen/Entlasten","Grundtechnik","Hand/Fuß Reaktion"] },
+      { title:"Chancenlos",  items:[] }
+    ]},
+    { id:"ANL_FLK",  label:"Analyse (Flanke)", sections:[
+      { title:"Entscheidung", items:["technisch","taktisch"] },
+      { title:"Technik",      items:["Abdruck","Tauchen/Entlasten","Grundtechnik","Reaktion"] },
+      { title:"Chancenlos",   items:[] }
+    ]},
+    { id:"ANL_STD",  label:"Analyse (Standards)", sections:[
+      { title:"Entscheidung", items:["technisch","taktisch"] },
+      { title:"Technik",      items:["Abfangen","einhändig Fausten","beidhändig Fausten"] },
+      { title:"Chancenlos",   items:[] }
+    ]},
+    { id:"ANL_1V1",  label:"Analyse (1v1)", sections:[
+      { title:"Entscheidung", items:["technisch","taktisch"] },
+      { title:"Technik",      items:["langer Block","Ballangriff","kurzer Block"] },
+      { title:"Chancenlos",   items:[] }
+    ]},
+    { id:"ANL_DIST", label:"Analyse (Distanzschuss)", sections:[
+      { title:"Entscheidung", items:["technisch","taktisch"] },
+      { title:"Technik",      items:["Abdruck","Abdruck mit Zwischenschritt","Grundtechnik"] },
+      { title:"Chancenlos",   items:[] }
+    ]},
+    { id:"ANL_NACH", label:"Analyse (Nachschuss)", sections:[
+      { title:"Entscheidung", items:["technisch","taktisch"] },
+      { title:"Technik",      items:[] },
+      { title:"Chancenlos",   items:[] }
+    ]},
+  ]
+};
+
+
+/***********************
+ *  IndexedDB Helper
+ ************************/
+const DB_NAME = 'gegentor-db';
+const DB_VERSION = 1;
+const STORE = 'events';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        const os = db.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+        os.createIndex('createdAt', 'createdAt');
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function addEvent(data) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const payload = { ...data, createdAt: new Date().toISOString() };
+    const req = store.add(payload);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function getAllEvents() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const store = tx.objectStore(STORE);
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result.sort((a,b)=> (a.createdAt<b.createdAt?1:-1)));
+    req.onerror = () => reject(req.error);
+  });
+}
+async function clearAll() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const req = store.clear();
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function deleteEvent(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const req = store.delete(id);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+
+/***********************
+ *  UI State + Wizard
+ ************************/
+const views = {
+  home: document.getElementById('view-home'),
+  wizard: document.getElementById('view-wizard'),
+  stats: document.getElementById('view-stats'),
+};
+function show(viewName){
+  Object.values(views).forEach(v => v.style.display = 'none');
+  views[viewName].style.display = '';
+  if(viewName==='home') refreshOverview();
+  if(viewName==='stats') renderStats();
+}
+
+const btnNew = document.getElementById('btnNew');
+const btnStats = document.getElementById('btnStats');
+const btnHome = document.getElementById('btnHome');
+const btnCancel = document.getElementById('btnCancel');
+const btnBack = document.getElementById('btnBack');
+const stepContainer = document.getElementById('stepContainer');
+const wizardTitle = document.getElementById('wizardTitle');
+const toast = document.getElementById('toast');
+
+btnNew.onclick = () => startWizard();
+btnStats.onclick = () => show('stats');
+btnHome.onclick = () => show('home');
+btnCancel.onclick = () => { if(confirm('Vorgang abbrechen und zur Startseite?')) show('home'); };
+btnBack.onclick = () => { if (navStack.length>1) { navStack.pop(); renderStep(); } else { show('home'); } };
+
+/** Navigation **/
+let navStack = [];
+let record = null;
+
+function startWizard(){
+  navStack = [MODEL.root];
+  record = {
+    path: [],
+    categoryPath: [],
+    analysisRef: null,
+    entscheidung: null,
+    taktik: [],
+    technik: [],
+    chancenlos: null
+  };
+  show('wizard');
+  renderStep();
+}
+
+function isAnalysisLink(node){ return node.type === 'analysisLink'; }
+function findAnalysisBlock(ref){ return MODEL.analysisBlocks.find(a=>a.id===ref); }
+
+function renderStep(){
+  const node = navStack[navStack.length-1];
+  const isRoot = navStack.length===1;
+
+  wizardTitle.textContent = navStack.map(n=>n.label).join(' › ');
+
+  const el = document.createElement('div');
+  el.innerHTML = `
+    <div class="section-title">${node.label}</div>
+    <div id="options"></div>
+    <div class="spacer"></div>
+    <div class="row">
+      <div style="flex:1"></div>
+      <button class="btn primary" id="btnNext">${isRoot ? 'Weiter ➡️' : 'Weiter ➡️'}</button>
+    </div>
+  `;
+  stepContainer.replaceChildren(el);
+  const optionsHost = el.querySelector('#options');
+
+  if(node.type==='category'){
+    const grid = document.createElement('div');
+    grid.className = 'grid grid-2';
+    (node.children||[]).forEach(child=>{
+      const b = document.createElement('div');
+      b.className = 'option';
+      b.textContent = child.label;
+      b.onclick = () => {
+        navStack.push(child);
+        record.path.push(child.label);
+        record.categoryPath.push(child.id);
+        if(isAnalysisLink(child)){
+          record.analysisRef = child.analysisRef;
+          renderAnalysis(child.analysisRef);
+        } else {
+          renderStep();
+        }
+      };
+      grid.appendChild(b);
+    });
+    optionsHost.appendChild(grid);
+    el.querySelector('#btnNext').onclick = () => {};
+  }
+}
+
+/** Analyse (mit einheitlichem Speichern am Ende) **/
+function renderAnalysis(analysisRef){
+  const block = findAnalysisBlock(analysisRef);
+
+async function saveAndExit(partial){
+  const payload = {
+    entscheidung: null,
+    taktik: [],
+    technik: [],
+    chancenlos: "Nein",
+    ...partial
+  };
+  Object.assign(record, payload);
+
+  // >>> NEU: kompletten Pfad inkl. Analyse bauen
+  const trail = [];
+  if (record.chancenlos === "Ja") {
+    trail.push("Chancenlos");
+  } else if (record.entscheidung === "technisch") {
+    trail.push("Entscheidung > technisch");
+  } else if (record.entscheidung === "taktisch") {
+    const det = (record.taktik && record.taktik[0]) ? record.taktik[0] : null;
+    trail.push("Entscheidung > taktisch" + (det ? " > " + (det[0].toUpperCase()+det.slice(1)) : ""));
+  } else if (record.technik && record.technik.length) {
+    trail.push("Technik > " + record.technik.join(", "));
+  }
+  record.pathFull = [...(record.path || []), ...trail]; // Array speichern
+
+  await addEvent(record);
+  showToast('Gespeichert ✅');
+  show('home');
+}
+
+
+  const el = document.createElement('div');
+  el.innerHTML = `
+    <div class="section-title">${block.label}</div>
+    <div class="muted" style="margin:8px 0 10px">Was trifft am besten zu?</div>
+    <div id="entry" class="grid grid-2"></div>
+    <div class="spacer"></div>
+    <div class="row">
+      <div style="flex:1"></div>
+    </div>
+  `;
+  stepContainer.replaceChildren(el);
+
+  const entry = el.querySelector('#entry');
+  const mkMainBtn = (text, on) => {
+    const b = document.createElement('div');
+    b.className = 'option'; b.style.padding = '18px'; b.style.fontWeight='800';
+    b.textContent = text; b.onclick = on; return b;
+  };
+
+  entry.appendChild(mkMainBtn('Entscheidung', showEntscheidungRoot));
+  entry.appendChild(mkMainBtn('Technik', showTechnik));
+  entry.appendChild(mkMainBtn('Chancenlos', showChancenlosConfirm));
+
+  el.querySelector('#btnPrev').onclick = () => { navStack.pop(); renderStep(); };
+
+  function showChancenlosConfirm(){
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="muted" style="margin:8px 0 6px">Chancenlos</div>
+      <p class="muted">Dieses Gegentor wird als <b>chancenlos</b> markiert.</p>
+      <div class="spacer"></div>
+      <div class="row">
+        <button class="btn" id="btnBack">⬅️ Zurück</button>
+        <div style="flex:1"></div>
+        <button class="btn primary" id="btnSave">Speichern ✅</button>
+      </div>
+    `;
+    stepContainer.replaceChildren(wrap);
+    wrap.querySelector('#btnBack').onclick = () => renderAnalysis(analysisRef);
+    wrap.querySelector('#btnSave').onclick = async () => {
+      await saveAndExit({ chancenlos: "Ja", entscheidung: null, taktik: [], technik: [] });
+    };
+  }
+
+  function showEntscheidungRoot(){
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="muted" style="margin:8px 0 6px">Entscheidung</div>
+      <div class="grid grid-2" id="decRoot"></div>
+      <div class="spacer"></div>
+      <div class="row">
+        <button class="btn" id="btnBack">⬅️ Zurück</button>
+        <div style="flex:1"></div>
+      </div>
+    `;
+    stepContainer.replaceChildren(wrap);
+
+    const root = wrap.querySelector('#decRoot');
+
+    const btnTech = document.createElement('div');
+    btnTech.className = 'option'; btnTech.textContent = 'technisch';
+    btnTech.onclick = showEntscheidungTechnischConfirm;
+
+    const btnTakt = document.createElement('div');
+    btnTakt.className = 'option'; btnTakt.textContent = 'taktisch';
+    btnTakt.onclick = showTaktikDetail;
+
+    root.appendChild(btnTech);
+    root.appendChild(btnTakt);
+
+    wrap.querySelector('#btnBack').onclick = () => renderAnalysis(analysisRef);
+  }
+
+  function showEntscheidungTechnischConfirm(){
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="muted" style="margin:8px 0 6px">Entscheidung: technisch</div>
+      <p class="muted">Dieses Gegentor wird als <b>technischer</b> Entscheidungsfehler gespeichert.</p>
+      <div class="spacer"></div>
+      <div class="row">
+        <button class="btn" id="btnBack">⬅️ Zurück</button>
+        <div style="flex:1"></div>
+        <button class="btn primary" id="btnSave">Speichern ✅</button>
+      </div>
+    `;
+    stepContainer.replaceChildren(wrap);
+    wrap.querySelector('#btnBack').onclick = () => showEntscheidungRoot();
+    wrap.querySelector('#btnSave').onclick = async () => {
+      await saveAndExit({ entscheidung: 'technisch', taktik: [], technik: [], chancenlos: 'Nein' });
+    };
+  }
+
+  function showTaktikDetail(){
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="muted" style="margin:8px 0 6px">Taktik‑Detail</div>
+      <div class="grid grid-2" id="taktik"></div>
+      <div class="spacer"></div>
+      <div class="row">
+        <button class="btn" id="btnBack">⬅️ Zurück</button>
+        <div style="flex:1"></div>
+        <button class="btn primary" id="btnSave" disabled>Speichern ✅</button>
+      </div>
+    `;
+    stepContainer.replaceChildren(wrap);
+
+    const grid = wrap.querySelector('#taktik');
+    const btnSave = wrap.querySelector('#btnSave');
+    let selected = null;
+
+    ['Positionierung','Verhalten'].forEach((lbl)=>{
+      const val = lbl.toLowerCase();
+      const b = document.createElement('div');
+      b.className = 'option';
+      b.textContent = lbl;
+      b.onclick = ()=>{
+        selected = val;
+        grid.querySelectorAll('.option').forEach(x=>x.classList.remove('selected'));
+        b.classList.add('selected');
+        btnSave.disabled = false;
+      };
+      grid.appendChild(b);
+    });
+
+    wrap.querySelector('#btnBack').onclick = () => showEntscheidungRoot();
+    btnSave.onclick = async () => {
+      await saveAndExit({
+        entscheidung: 'taktisch',
+        taktik: selected ? [selected] : [],
+        technik: [],
+        chancenlos: 'Nein'
+      });
+    };
+  }
+
+  function showTechnik(){
+    const technikItems = block.sections.find(s=>s.title==='Technik')?.items || [];
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="muted" style="margin:8px 0 6px">Technik</div>
+      <div id="tech"></div>
+      <div class="spacer"></div>
+      <div class="row">
+        <button class="btn" id="btnBack">⬅️ Zurück</button>
+        <div style="flex:1"></div>
+        <button class="btn primary" id="btnSave">Speichern ✅</button>
+      </div>
+    `;
+    stepContainer.replaceChildren(wrap);
+
+    const techHost = wrap.querySelector('#tech');
+    const techGrid = document.createElement('div'); techGrid.className='grid grid-2';
+    techHost.appendChild(techGrid);
+
+    const techSet = new Set();
+    technikItems.forEach(lbl=>{
+      const b = document.createElement('div');
+      b.className = 'option';
+      b.textContent = lbl;
+      b.onclick = () => {
+        if(techSet.has(lbl)){ techSet.delete(lbl); b.classList.remove('selected'); }
+        else { techSet.add(lbl); b.classList.add('selected'); }
+      };
+      techGrid.appendChild(b);
+    });
+
+    wrap.querySelector('#btnBack').onclick = () => renderAnalysis(analysisRef);
+    wrap.querySelector('#btnSave').onclick = async () => {
+      await saveAndExit({
+        entscheidung: null,
+        taktik: [],
+        technik: Array.from(techSet),
+        chancenlos: 'Nein'
+      });
+    };
+  }
+}
+
+function showToast(msg){
+  toast.textContent = msg; toast.style.display='block';
+  setTimeout(()=> toast.style.display='none', 1600);
+}
+
+/***********************
+ *  OVERVIEW / STATS
+ ************************/
+async function refreshOverview(){
+  const overview = document.getElementById('overview');
+  const data = await getAllEvents();
+  const total = data.length;
+
+  const topBy = (getter) => {
+    const m = new Map();
+    data.forEach(r => {
+      const v = getter(r);
+      if(!v) return;
+      if(Array.isArray(v)) v.forEach(x=> m.set(x,(m.get(x)||0)+1));
+      else m.set(v,(m.get(v)||0)+1);
+    });
+    const top = Array.from(m.entries()).sort((a,b)=>b[1]-a[1])[0];
+    return top ? `${top[0]} (${top[1]})` : '–';
+  };
+
+  const topKategorie = topBy(r => r.path?.[0]);
+  const topEntscheid = topBy(r => r.entscheidung);
+  const topCL = topBy(r => r.chancenlos);
+
+  overview.replaceChildren(
+    chip(`Gesamt: ${total}`),
+    chip(`Kategorie: ${topKategorie}`),
+    chip(`Entscheidung: ${topEntscheid}`),
+    chip(`Chancenlos: ${topCL}`),
+  );
+}
+function chip(text){ const el = document.createElement('div'); el.className='chip'; el.textContent=text; return el; }
+
+/** Stats **/
+const filtersHost = document.getElementById('filters');
+const statsTableBody = document.querySelector('#statsTable tbody');
+const rawHead = document.querySelector('#rawTable thead');
+const rawBody = document.querySelector('#rawTable tbody');
+const totalBox = document.getElementById('totalBox');
+
+document.getElementById('btnClearFilters').onclick = () => { activeFilters = {}; renderStats(); };
+let activeFilters = {};
+
+function pill(label, on, isActive){
+  const b = document.createElement('button');
+  b.className = 'pill';
+  b.textContent = label;
+  if(isActive) b.classList.add('selected');
+  b.onclick = on;
+  return b;
+}
+
+function renderFilterSection(title, items, key){
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<div class="muted" style="margin:8px 0 6px">${title}</div>`;
+  const row = document.createElement('div'); row.className='toolbar';
+
+  items.forEach(lbl=>{
+    const isActive = activeFilters[key] && activeFilters[key].has(lbl);
+    row.appendChild(pill(lbl, ()=>{
+      // EXKLUSIV: pro Gruppe immer nur 1 aktiver Wert
+      activeFilters[key] = new Set([lbl]);
+      renderStats();
+    }, isActive));
+  });
+
+  wrap.appendChild(row);
+  return wrap;
+}
+
+function getActive(key){
+  if(!(activeFilters[key] instanceof Set) || activeFilters[key].size===0) return null;
+  return Array.from(activeFilters[key])[0];
+}
+
+
+
+async function renderStats(){
+  const data = await getAllEvents();
+
+  // --- Optionen für die Sektionen ---
+  const firstLevelCats = MODEL.root.children.map(c=>c.label);
+
+  // Unterpfad-Optionen (abhängig von Kategorie-Auswahl)
+  const selCat = getActive('cat1');
+  const pathOptions = Array.from(new Set(
+    data
+      .filter(r => !selCat || (r.path && r.path[0]===selCat))
+      .flatMap(r => (r.path||[]).slice(1))
+      .filter(Boolean)
+  ));
+
+  const analyseOptions = ['Chancenlos','Entscheidung','Technik'];
+  const technikItems = Array.from(new Set(
+    MODEL.analysisBlocks.flatMap(b => b.sections.find(s=>s.title==='Technik')?.items || [])
+  ));
+
+  // --- Filter-UI aufbauen (dynamisch/abhängig) ---
+  const nodes = [];
+  nodes.push(renderFilterSection('Kategorie', firstLevelCats, 'cat1'));
+  if(pathOptions.length) nodes.push(renderFilterSection('Pfad', pathOptions, 'pathPart'));
+  nodes.push(renderFilterSection('Analyse', analyseOptions, 'analyse'));
+
+  const selAnalyse = getActive('analyse');
+  if(selAnalyse === 'Entscheidung'){
+    nodes.push(renderFilterSection('Entscheidungstyp', ['technisch','taktisch'], 'entscheidungTyp'));
+    if(getActive('entscheidungTyp') === 'taktisch'){
+      nodes.push(renderFilterSection('Taktik‑Detail', ['Positionierung','Verhalten'], 'taktik'));
+    }
+  }
+  if(selAnalyse === 'Technik'){
+    nodes.push(renderFilterSection('Technik', technikItems, 'technik'));
+  }
+  filtersHost.replaceChildren(...nodes);
+
+  // --- Datensätze nach aktiven Filtern einschränken ---
+  const filtered = data.filter(r=>{
+    // Kategorie
+    if(selCat && (!r.path || r.path[0]!==selCat)) return false;
+
+    // Unterpfad (irgendein späterer Knoten)
+    const selPath = getActive('pathPart');
+    if(selPath && !(r.path||[]).slice(1).includes(selPath)) return false;
+
+    // Analyse
+    if(selAnalyse === 'Chancenlos' && r.chancenlos !== 'Ja') return false;
+    if(selAnalyse === 'Entscheidung' && !r.entscheidung) return false;
+    if(selAnalyse === 'Technik' && (!r.technik || r.technik.length===0)) return false;
+
+    // Entscheidungstyp
+    const selEnt = getActive('entscheidungTyp');
+    if(selEnt && r.entscheidung !== selEnt) return false;
+
+    // Taktik-Detail (Labels in den Daten sind klein geschrieben)
+    const selTaktik = getActive('taktik');
+    if(selTaktik){
+      const needle = selTaktik.toLowerCase(); // Positionierung/Verhalten -> positionierung/verhalten
+      if(!Array.isArray(r.taktik) || !r.taktik.includes(needle)) return false;
+    }
+
+    // Technik
+    const selTech = getActive('technik');
+    if(selTech && (!Array.isArray(r.technik) || !r.technik.includes(selTech))) return false;
+
+    return true;
+  });
+
+  // --- Aggregation (logisch nach neuem Ablauf) ---
+  const rows = [];
+  function pushCounts(title, arr){
+    const m = new Map();
+    arr.forEach(v=>{
+      if(Array.isArray(v)) v.forEach(x=> m.set(x,(m.get(x)||0)+1));
+      else if(v) m.set(v,(m.get(v)||0)+1);
+    });
+    Array.from(m.entries()).sort((a,b)=>b[1]-a[1]).forEach(([opt,n])=> rows.push({title, opt, n}));
+  }
+
+  // Kategorie
+  pushCounts('Kategorie', filtered.map(r=> r.path?.[0]));
+
+  // Analyse (3 Zustände)
+  const analyseOf = (r)=>{
+    if(r.chancenlos==='Ja') return 'Chancenlos';
+    if(r.entscheidung) return 'Entscheidung';
+    if(r.technik && r.technik.length) return 'Technik';
+    return '–';
+  };
+  pushCounts('Analyse', filtered.map(analyseOf));
+
+  // Entscheidungstyp & Taktikdetail
+  pushCounts('Entscheidungstyp', filtered.map(r=> r.entscheidung||null));
+  pushCounts('Taktik‑Detail', filtered.flatMap(r=> (r.entscheidung==='taktisch' ? (r.taktik||[]).map(x=> x[0].toUpperCase()+x.slice(1)) : [])));
+
+  // Technik-Items
+  pushCounts('Technik', filtered.flatMap(r=> r.technik||[]));
+
+  statsTableBody.replaceChildren(...rows.map(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.title}</td><td>${r.opt}</td><td class="right">${r.n}</td>`;
+    return tr;
+  }));
+
+  totalBox.textContent = `${filtered.length} von ${data.length} Gegentoren entsprechen den aktiven Filtern.`;
+
+  // --- Rohdaten: nur noch kompletter Pfad ---
+  rawHead.innerHTML = `<tr><th>#</th><th>Datum</th><th>Pfad (komplett)</th></tr>`;
+  function buildFullPath(r){
+    if (Array.isArray(r.pathFull) && r.pathFull.length) return r.pathFull.join(' › ');
+    // Fallback rekonstruieren
+    const trail = [];
+    if (r.chancenlos === "Ja") trail.push("Chancenlos");
+    else if (r.entscheidung === "technisch") trail.push("Entscheidung > technisch");
+    else if (r.entscheidung === "taktisch") {
+      const d = (r.taktik && r.taktik[0]) ? r.taktik[0] : null;
+      trail.push("Entscheidung > taktisch" + (d ? " > " + (d[0].toUpperCase()+d.slice(1)) : ""));
+    } else if (r.technik && r.technik.length) trail.push("Technik > " + r.technik.join(", "));
+    return [...(r.path||[]), ...trail].join(' › ');
+  }
+   rawHead.innerHTML = `<tr>
+  <th>#</th><th>Datum</th><th>Pfad</th>
+  <th>Aktion</th>
+</tr>`;
+
+rawBody.replaceChildren(...filtered.map((r,i)=>{
+  const tr = document.createElement('tr');
+  const date = new Date(r.createdAt).toLocaleString();
+
+  tr.innerHTML = `
+    <td>${i+1}</td>
+    <td>${date}</td>
+    <td>${buildFullPath(r)}</td>
+    <td><button class="btn small danger">🗑️</button></td>
+  `;
+
+  // Klick-Handler für den Löschbutton
+  const btn = tr.querySelector('button');
+  btn.onclick = async () => {
+    if(confirm('Diesen Eintrag wirklich löschen?')){
+      await deleteEvent(r.id);
+      showToast('Eintrag gelöscht');
+      renderStats(); // Tabelle neu laden
+    }
+  };
+
+  return tr;
+}));
+
+   // ----- Gesamtübersicht (statisch, unabhängig von Filtern) -----
+  const summaryBox = document.getElementById('summaryBox');
+
+  // Universen (alle möglichen Ausprägungen)
+  const U = {
+    categories: MODEL.root.children.map(c => c.label),
+    analyse: ['Chancenlos','Entscheidung','Technik'],
+    decision: ['technisch','taktisch'],
+    tactics: ['Positionierung','Verhalten'],
+    technik: Array.from(new Set(
+      MODEL.analysisBlocks.flatMap(b => b.sections.find(s=>s.title==='Technik')?.items || [])
+    )),
+  };
+
+  // Helfer: zähle in vorgegebener Reihenfolge (inkl. 0)
+  function countUniverse(values, universe){
+    const m = new Map(universe.map(k => [k, 0]));
+    values.forEach(v => { if (m.has(v)) m.set(v, m.get(v)+1); });
+    return universe.map(k => [k, m.get(k)]);
+  }
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+
+  // Falls du oben schon analyseOf definiert hast, NICHT erneut definieren.
+  // Sonst hier einkommentieren:
+  // const analyseOf = (r)=> r.chancenlos==='Ja' ? 'Chancenlos' : (r.entscheidung ? 'Entscheidung' : (r.technik && r.technik.length ? 'Technik' : '–'));
+
+  // Zählungen über ALLE Daten (data)
+  const byCatAll     = countUniverse(data.map(r => r.path?.[0] || null), U.categories);
+  const byAnalyseAll = countUniverse(data.map(r => analyseOf(r)), U.analyse);
+  const byDecAll     = countUniverse(data.map(r => r.entscheidung || null), U.decision);
+  const byTacAll     = countUniverse(
+    data.flatMap(r => r.entscheidung==='taktisch' ? (r.taktik||[]).map(t => cap(t)) : []),
+    U.tactics
+  );
+  const byTechAll    = countUniverse(data.flatMap(r => r.technik || []), U.technik);
+
+  const renderList = (title, entries) => `
+    <div>
+      <div class="muted" style="margin:6px 0 6px">${title}</div>
+      <table class="table"><tbody>
+        ${entries.map(([k,n])=> `<tr><td>${k}</td><td class="right">${n}</td></tr>`).join('')}
+      </tbody></table>
+    </div>
+  `;
+
+ summaryBox.innerHTML = `
+
+  <div class="row" style="gap:12px; flex-wrap:wrap; margin:6px 0 10px">
+    <div class="chip">Gesamt (alle Daten): ${data.length}</div>
+  </div>
+  <div class="grid grid-2">
+    ${renderList('Analyse (gesamt)', byAnalyseAll)}
+    ${renderList('Kategorie (gesamt)', byCatAll)}
+    ${renderList('Entscheidungstyp (gesamt)', byDecAll)}
+    ${renderList('Taktik-Detail (gesamt)', byTacAll)}
+    ${renderList('Technik (gesamt)', byTechAll)}
+  </div>
+`;
+
+
+
+
+}
+
+
+/***********************
+ *  Export (CSV, nur Gesamtübersicht) / Wipe
+ ************************/
+const btnExport = document.getElementById('btnExport');
+const btnWipe = document.getElementById('btnWipe');
+
+btnExport.onclick = async () => {
+  const data = await getAllEvents();
+
+  // --- Universen (zeigen auch 0-Werte) ---
+  const U = {
+    categories: MODEL.root.children.map(c => c.label),
+    analyse: ['Chancenlos','Entscheidung','Technik'],
+    decision: ['technisch','taktisch'],
+    tactics: ['Positionierung','Verhalten'],
+    technik: Array.from(new Set(
+      MODEL.analysisBlocks.flatMap(b => b.sections.find(s=>s.title==='Technik')?.items || [])
+    )),
+  };
+
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const analyseOf = (r)=>{
+    if(r.chancenlos==='Ja') return 'Chancenlos';
+    if(r.entscheidung) return 'Entscheidung';
+    if(r.technik && r.technik.length) return 'Technik';
+    return '–';
+  };
+  const countUniverse = (values, universe) => {
+    const m = new Map(universe.map(k => [k, 0]));
+    values.forEach(v => { if (m.has(v)) m.set(v, m.get(v)+1); });
+    return universe.map(k => [k, m.get(k)]);
+  };
+
+  // --- Zählungen über ALLE Daten (statisch) ---
+  const byAnalyseAll = countUniverse(data.map(r => analyseOf(r)), U.analyse);
+  const byCatAll     = countUniverse(data.map(r => r.path?.[0] || null), U.categories);
+  const byDecAll     = countUniverse(data.map(r => r.entscheidung || null), U.decision);
+  const byTacAll     = countUniverse(
+    data.flatMap(r => r.entscheidung==='taktisch' ? (r.taktik||[]).map(t => cap(t)) : []),
+    U.tactics
+  );
+  const byTechAll    = countUniverse(data.flatMap(r => r.technik || []), U.technik);
+
+  // --- CSV bauen (Semikolon-Trenner) ---
+  const esc = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  const section = (title, rows) => [
+    [title],                 // Überschrift
+    ['Merkmal','Anzahl'],    // Kopfzeile
+    ...rows                  // Daten
+  ];
+  const flat = [
+    ['Gesamtübersicht'], ['Gesamteinträge', String(data.length)], [''],
+    ...section('Analyse (gesamt)', byAnalyseAll),
+    [''],
+    ...section('Kategorie (gesamt)', byCatAll),
+    [''],
+    ...section('Entscheidungstyp (gesamt)', byDecAll),
+    [''],
+    ...section('Taktik-Detail (gesamt)', byTacAll),
+    [''],
+    ...section('Technik (gesamt)', byTechAll),
+  ];
+
+  const csv = flat.map(row => row.map(esc).join(';')).join('\n');
+
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; 
+  a.download = `gegentor-gesamtuebersicht-${new Date().toISOString().slice(0,19)}.csv`;
+  document.body.appendChild(a); 
+  a.click(); 
+  a.remove();
+  setTimeout(()=> URL.revokeObjectURL(url), 2000);
+};
+
+btnWipe.onclick = async () => {
+  if(confirm('Wirklich ALLE Daten lokal löschen? Dies kann nicht rückgängig gemacht werden.')){
+    await clearAll();
+    showToast('Daten gelöscht');
+    refreshOverview();
+  }
+};
+
+
+
+// Initial
+refreshOverview();
+</script>
+</body>
+</html>
+
