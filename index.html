@@ -69,14 +69,15 @@
   <div class="container">
     <div class="row" style="justify-content: space-between; align-items: flex-end; gap: 12px;">
       <div>
-        <div class="app-title">⚽️ Gegentor‑Analyzer</div>
-        <div class="sub">Offline‑fähig • Kein Login • Daten bleiben im Browser (IndexedDB) • Export möglich</div>
+        <div class="app-title">⚽️ Gegentor-Analyzer</div>
+        <div class="sub">Offline-fähig • Kein Login • Daten bleiben im Browser (IndexedDB) • Export möglich</div>
       </div>
-      <div class="row">
-        <button class="btn small" id="btnExport">Export</button>
-        <button class="btn small danger" id="btnWipe">Alles löschen</button>
+        <div class="row">
+          <button class="btn small" id="btnExportOverview">Export Übersicht</button>
+          <button class="btn small" id="btnExportRaw">Export Rohdaten</button>
+          <button class="btn small danger" id="btnWipe">Alles löschen</button>
+        </div>
       </div>
-    </div>
 
     <!-- HOME VIEW -->
     <div id="view-home" class="card" style="margin-top: 16px;">
@@ -169,21 +170,21 @@ const MODEL = {
         { id: "k2f", type: "category", label: "Flanke", children: [
           { id: "k2f_hf", type: "category", label: "Halbfeld", children: [
             { id: "k2f_hf_f",   type: "analysisLink", label: "Flanke an sich", analysisRef: "ANL_FLK" },
-            { id: "k2f_hf_eka", type: "category",     label: "Ein‑Kontakt‑Abschluss", children: [
+            { id: "k2f_hf_eka", type: "category",     label: "Ein-Kontakt-Abschluss", children: [
               { id: "k2f_hf_eka_v", type: "analysisLink", label: "Volley",   analysisRef: "ANL_FLK" },
               { id: "k2f_hf_eka_k", type: "analysisLink", label: "Kopfball", analysisRef: "ANL_FLK" },
             ]},
           ]},
           { id: "k2f_seit", type: "category", label: "Seitlich", children: [
             { id: "k2f_seit_f",   type: "analysisLink", label: "Flanke an sich", analysisRef: "ANL_FLK" },
-            { id: "k2f_seit_eka", type: "category",     label: "Ein‑Kontakt‑Abschluss", children: [
+            { id: "k2f_seit_eka", type: "category",     label: "Ein-Kontakt-Abschluss", children: [
               { id: "k2f_seit_eka_v", type: "analysisLink", label: "Volley",   analysisRef: "ANL_FLK" },
               { id: "k2f_seit_eka_k", type: "analysisLink", label: "Kopfball", analysisRef: "ANL_FLK" },
             ]},
           ]},
           { id: "k2f_mit", type: "category", label: "Mittig", children: [
             { id: "k2f_mit_f",   type: "analysisLink", label: "Flanke an sich", analysisRef: "ANL_FLK" },
-            { id: "k2f_mit_eka", type: "category",     label: "Ein‑Kontakt‑Abschluss", children: [
+            { id: "k2f_mit_eka", type: "category",     label: "Ein-Kontakt-Abschluss", children: [
               { id: "k2f_mit_eka_v", type: "analysisLink", label: "Volley",   analysisRef: "ANL_FLK" },
               { id: "k2f_mit_eka_k", type: "analysisLink", label: "Kopfball", analysisRef: "ANL_FLK" },
             ]},
@@ -210,6 +211,16 @@ const MODEL = {
         { id: "k5_abg",      type: "analysisLink", label: "Abgefälschter Schuss (Verteidiger)", analysisRef: "ANL_NACH" },
         { id: "k5_gehalten", type: "analysisLink", label: "Gehaltener Ball",                     analysisRef: "ANL_NACH" },
       ]},
+         { id: "k6", type: "category", label: "Individueller Fehler", children: [
+        // NICHT mehr automatisch speichern – am Ende kommt ein Speichern-Screen
+        { id: "k6_gt", type: "quickSave", label: "Grundtechnik" },
+
+        // Unterpfad mit 2 Optionen, die jeweils am Ende Speichern-Screen zeigen
+        { id: "k6_sa", type: "category", label: "Spielaufbau", children: [
+          { id: "k6_sa_fp", type: "quickSave", label: "Fehlpass" },
+          { id: "k6_sa_af", type: "quickSave", label: "Annahmefehler" },
+        ]},
+        ]},
     ]
   },
 
@@ -231,7 +242,7 @@ const MODEL = {
     ]},
     { id:"ANL_1V1",  label:"Analyse (1v1)", sections:[
       { title:"Entscheidung", items:["technisch","taktisch"] },
-      { title:"Technik",      items:["langer Block","Ballangriff","kurzer Block"] },
+      { title:"Technik",      items:["langer Block","Ballangriff","kurzer Block","Reaktion"] },
       { title:"Chancenlos",   items:[] }
     ]},
     { id:"ANL_DIST", label:"Analyse (Distanzschuss)", sections:[
@@ -367,7 +378,6 @@ function findAnalysisBlock(ref){ return MODEL.analysisBlocks.find(a=>a.id===ref)
 
 function renderStep(){
   const node = navStack[navStack.length-1];
-  const isRoot = navStack.length===1;
 
   wizardTitle.textContent = navStack.map(n=>n.label).join(' › ');
 
@@ -375,11 +385,6 @@ function renderStep(){
   el.innerHTML = `
     <div class="section-title">${node.label}</div>
     <div id="options"></div>
-    <div class="spacer"></div>
-    <div class="row">
-      <div style="flex:1"></div>
-      <button class="btn primary" id="btnNext">${isRoot ? 'Weiter ➡️' : 'Weiter ➡️'}</button>
-    </div>
   `;
   stepContainer.replaceChildren(el);
   const optionsHost = el.querySelector('#options');
@@ -392,66 +397,110 @@ function renderStep(){
       b.className = 'option';
       b.textContent = child.label;
       b.onclick = () => {
+        // vorwärts im Baum
         navStack.push(child);
         record.path.push(child.label);
         record.categoryPath.push(child.id);
-        if(isAnalysisLink(child)){
+
+        // Quick-Save-Stränge: finaler Bestätigungs-Screen (KEIN Auto-Save)
+        if (child.type === 'quickSave') {
+          const wrap = document.createElement('div');
+          const pathStr = (record.path || []).join(' › ');
+          wrap.innerHTML = `
+            <div class="muted" style="margin:8px 0 6px">Abschluss</div>
+            <p class="muted">Bitte prüfen und dann speichern:</p>
+            <div class="chip" style="margin:6px 0 10px">${pathStr}</div>
+            <div class="spacer"></div>
+            <button class="btn primary" id="btnSaveLocal">Speichern ✅</button>
+          `;
+          stepContainer.replaceChildren(wrap);
+
+          // Nur speichern (Zurück per Header-Button)
+          wrap.querySelector('#btnSaveLocal').onclick = async () => {
+            const rec = {
+              ...record,
+              analysisRef: null,
+              entscheidung: null,
+              taktik: [],
+              technik: [],
+              chancenlos: "Nein",
+              pathFull: [...(record.path || [])] // reiner Kategorienstrang
+            };
+            await addEvent(rec);
+            showToast('Gespeichert ✅');
+            show('home');
+          };
+          return;
+        }
+
+        // Analyse-Knoten -> in Analyse springen
+        if (isAnalysisLink(child)) {
           record.analysisRef = child.analysisRef;
           renderAnalysis(child.analysisRef);
         } else {
+          // weitere Kategorieebene
           renderStep();
         }
       };
       grid.appendChild(b);
     });
     optionsHost.appendChild(grid);
-    el.querySelector('#btnNext').onclick = () => {};
   }
 }
 
-/** Analyse (mit einheitlichem Speichern am Ende) **/
 function renderAnalysis(analysisRef){
   const block = findAnalysisBlock(analysisRef);
 
-async function saveAndExit(partial){
-  const payload = {
-    entscheidung: null,
-    taktik: [],
-    technik: [],
-    chancenlos: "Nein",
-    ...partial
-  };
-  Object.assign(record, payload);
+  async function saveAndExit(partial){
+    // Felder mergen
+    const payload = {
+      entscheidung: null,
+      taktik: [],
+      technik: [],
+      chancenlos: "Nein",
+      ...partial
+    };
+    Object.assign(record, payload);
 
-  // >>> NEU: kompletten Pfad inkl. Analyse bauen
-  const trail = [];
-  if (record.chancenlos === "Ja") {
-    trail.push("Chancenlos");
-  } else if (record.entscheidung === "technisch") {
-    trail.push("Entscheidung > technisch");
-  } else if (record.entscheidung === "taktisch") {
-    const det = (record.taktik && record.taktik[0]) ? record.taktik[0] : null;
-    trail.push("Entscheidung > taktisch" + (det ? " > " + (det[0].toUpperCase()+det.slice(1)) : ""));
-  } else if (record.technik && record.technik.length) {
-    trail.push("Technik > " + record.technik.join(", "));
+    // finalen Pfad bauen
+    const trail = [];
+    if (record.chancenlos === "Ja") {
+      trail.push("Chancenlos");
+    } else if (record.entscheidung === "technisch") {
+      trail.push("Entscheidung > technisch");
+    } else if (record.entscheidung === "taktisch") {
+      const det = (record.taktik && record.taktik[0]) ? record.taktik[0] : null;
+      trail.push("Entscheidung > taktisch" + (det ? " > " + (det[0].toUpperCase()+det.slice(1)) : ""));
+    } else if (record.technik && record.technik.length) {
+      trail.push("Technik > " + record.technik.join(", "));
+    }
+    record.pathFull = [...(record.path || []), ...trail];
+
+    // Bestätigungs-Screen (kein Auto-Save)
+    const wrap = document.createElement('div');
+    const pathStr = record.pathFull.join(' › ');
+    wrap.innerHTML = `
+      <div class="muted" style="margin:8px 0 6px">Abschluss</div>
+      <p class="muted">Bitte prüfen und dann speichern:</p>
+      <div class="chip" style="margin:6px 0 10px">${pathStr}</div>
+      <div class="spacer"></div>
+      <button class="btn primary" id="btnSaveLocal">Speichern ✅</button>
+    `;
+    stepContainer.replaceChildren(wrap);
+
+    wrap.querySelector('#btnSaveLocal').onclick = async () => {
+      await addEvent(record);
+      showToast('Gespeichert ✅');
+      show('home');
+    };
   }
-  record.pathFull = [...(record.path || []), ...trail]; // Array speichern
 
-  await addEvent(record);
-  showToast('Gespeichert ✅');
-  show('home');
-}
-
-
+  // Analyse-Einstieg (3 Kacheln)
   const el = document.createElement('div');
   el.innerHTML = `
     <div class="section-title">${block.label}</div>
     <div class="muted" style="margin:8px 0 10px">Was trifft am besten zu?</div>
     <div id="entry" class="grid grid-2"></div>
-    <div class="spacer"></div>
-    <div class="row">
-      <div style="flex:1"></div>
-    </div>
   `;
   stepContainer.replaceChildren(el);
 
@@ -464,94 +513,46 @@ async function saveAndExit(partial){
 
   entry.appendChild(mkMainBtn('Entscheidung', showEntscheidungRoot));
   entry.appendChild(mkMainBtn('Technik', showTechnik));
-  entry.appendChild(mkMainBtn('Chancenlos', showChancenlosConfirm));
+  entry.appendChild(mkMainBtn('Chancenlos', () => {
+    saveAndExit({ chancenlos: "Ja", entscheidung: null, taktik: [], technik: [] });
+  }));
 
-  el.querySelector('#btnPrev').onclick = () => { navStack.pop(); renderStep(); };
-
-  function showChancenlosConfirm(){
-    const wrap = document.createElement('div');
-    wrap.innerHTML = `
-      <div class="muted" style="margin:8px 0 6px">Chancenlos</div>
-      <p class="muted">Dieses Gegentor wird als <b>chancenlos</b> markiert.</p>
-      <div class="spacer"></div>
-      <div class="row">
-        <button class="btn" id="btnBack">⬅️ Zurück</button>
-        <div style="flex:1"></div>
-        <button class="btn primary" id="btnSave">Speichern ✅</button>
-      </div>
-    `;
-    stepContainer.replaceChildren(wrap);
-    wrap.querySelector('#btnBack').onclick = () => renderAnalysis(analysisRef);
-    wrap.querySelector('#btnSave').onclick = async () => {
-      await saveAndExit({ chancenlos: "Ja", entscheidung: null, taktik: [], technik: [] });
-    };
-  }
-
+  // --- Entscheidung ---
   function showEntscheidungRoot(){
     const wrap = document.createElement('div');
     wrap.innerHTML = `
       <div class="muted" style="margin:8px 0 6px">Entscheidung</div>
       <div class="grid grid-2" id="decRoot"></div>
-      <div class="spacer"></div>
-      <div class="row">
-        <button class="btn" id="btnBack">⬅️ Zurück</button>
-        <div style="flex:1"></div>
-      </div>
     `;
     stepContainer.replaceChildren(wrap);
 
     const root = wrap.querySelector('#decRoot');
 
+    // technisch -> sofort zur Zusammenfassung
     const btnTech = document.createElement('div');
     btnTech.className = 'option'; btnTech.textContent = 'technisch';
-    btnTech.onclick = showEntscheidungTechnischConfirm;
+    btnTech.onclick = () => {
+      saveAndExit({ entscheidung: 'technisch', taktik: [], technik: [], chancenlos: 'Nein' });
+    };
 
+    // taktisch -> Detailauswahl; Klick dort speichert sofort
     const btnTakt = document.createElement('div');
     btnTakt.className = 'option'; btnTakt.textContent = 'taktisch';
     btnTakt.onclick = showTaktikDetail;
 
     root.appendChild(btnTech);
     root.appendChild(btnTakt);
-
-    wrap.querySelector('#btnBack').onclick = () => renderAnalysis(analysisRef);
-  }
-
-  function showEntscheidungTechnischConfirm(){
-    const wrap = document.createElement('div');
-    wrap.innerHTML = `
-      <div class="muted" style="margin:8px 0 6px">Entscheidung: technisch</div>
-      <p class="muted">Dieses Gegentor wird als <b>technischer</b> Entscheidungsfehler gespeichert.</p>
-      <div class="spacer"></div>
-      <div class="row">
-        <button class="btn" id="btnBack">⬅️ Zurück</button>
-        <div style="flex:1"></div>
-        <button class="btn primary" id="btnSave">Speichern ✅</button>
-      </div>
-    `;
-    stepContainer.replaceChildren(wrap);
-    wrap.querySelector('#btnBack').onclick = () => showEntscheidungRoot();
-    wrap.querySelector('#btnSave').onclick = async () => {
-      await saveAndExit({ entscheidung: 'technisch', taktik: [], technik: [], chancenlos: 'Nein' });
-    };
   }
 
   function showTaktikDetail(){
     const wrap = document.createElement('div');
     wrap.innerHTML = `
-      <div class="muted" style="margin:8px 0 6px">Taktik‑Detail</div>
+      <div class="muted" style="margin:8px 0 6px">Taktik-Detail</div>
       <div class="grid grid-2" id="taktik"></div>
-      <div class="spacer"></div>
-      <div class="row">
-        <button class="btn" id="btnBack">⬅️ Zurück</button>
-        <div style="flex:1"></div>
-        <button class="btn primary" id="btnSave" disabled>Speichern ✅</button>
-      </div>
     `;
     stepContainer.replaceChildren(wrap);
 
     const grid = wrap.querySelector('#taktik');
-    const btnSave = wrap.querySelector('#btnSave');
-    let selected = null;
 
     ['Positionierung','Verhalten'].forEach((lbl)=>{
       const val = lbl.toLowerCase();
@@ -559,37 +560,28 @@ async function saveAndExit(partial){
       b.className = 'option';
       b.textContent = lbl;
       b.onclick = ()=>{
-        selected = val;
-        grid.querySelectorAll('.option').forEach(x=>x.classList.remove('selected'));
-        b.classList.add('selected');
-        btnSave.disabled = false;
+        saveAndExit({ entscheidung: 'taktisch', taktik: [val], technik: [], chancenlos: 'Nein' });
       };
       grid.appendChild(b);
     });
-
-    wrap.querySelector('#btnBack').onclick = () => showEntscheidungRoot();
-    btnSave.onclick = async () => {
-      await saveAndExit({
-        entscheidung: 'taktisch',
-        taktik: selected ? [selected] : [],
-        technik: [],
-        chancenlos: 'Nein'
-      });
-    };
   }
 
+  // --- Technik ---
   function showTechnik(){
-    const technikItems = block.sections.find(s=>s.title==='Technik')?.items || [];
+    // Standard-Items aus dem Analyseblock
+    let technikItems = block.sections.find(s=>s.title==='Technik')?.items || [];
+
+    // Spezialfall: Hereingaben (id beginnt mit "k2") -> Technikliste überschreiben
+    const isHereingaben = (record.categoryPath[0] && record.categoryPath[0].startsWith('k2'));
+    if (isHereingaben) {
+      technikItems = ["Abfangen","einhändig Fausten","beidhändig Fausten"];
+    }
+
     const wrap = document.createElement('div');
     wrap.innerHTML = `
       <div class="muted" style="margin:8px 0 6px">Technik</div>
       <div id="tech"></div>
       <div class="spacer"></div>
-      <div class="row">
-        <button class="btn" id="btnBack">⬅️ Zurück</button>
-        <div style="flex:1"></div>
-        <button class="btn primary" id="btnSave">Speichern ✅</button>
-      </div>
     `;
     stepContainer.replaceChildren(wrap);
 
@@ -609,17 +601,20 @@ async function saveAndExit(partial){
       techGrid.appendChild(b);
     });
 
-    wrap.querySelector('#btnBack').onclick = () => renderAnalysis(analysisRef);
-    wrap.querySelector('#btnSave').onclick = async () => {
-      await saveAndExit({
-        entscheidung: null,
-        taktik: [],
-        technik: Array.from(techSet),
-        chancenlos: 'Nein'
-      });
+    // Fertig-Kachel (führt direkt zur Zusammenfassung)
+    const doneTile = document.createElement('div');
+    doneTile.className = 'option';
+    doneTile.style.fontWeight = '800';
+    doneTile.textContent = '✅ Fertig – zur Zusammenfassung';
+    doneTile.onclick = () => {
+      saveAndExit({ entscheidung: null, taktik: [], technik: Array.from(techSet), chancenlos: 'Nein' });
     };
+    techHost.appendChild(doneTile);
   }
 }
+
+
+
 
 function showToast(msg){
   toast.textContent = msg; toast.style.display='block';
@@ -634,29 +629,25 @@ async function refreshOverview(){
   const data = await getAllEvents();
   const total = data.length;
 
-  const topBy = (getter) => {
-    const m = new Map();
-    data.forEach(r => {
-      const v = getter(r);
-      if(!v) return;
-      if(Array.isArray(v)) v.forEach(x=> m.set(x,(m.get(x)||0)+1));
-      else m.set(v,(m.get(v)||0)+1);
-    });
-    const top = Array.from(m.entries()).sort((a,b)=>b[1]-a[1])[0];
-    return top ? `${top[0]} (${top[1]})` : '–';
-  };
+  // 1. Ebene des Baums (Hauptkategorien)
+  const firstLevelCats = MODEL.root.children.map(c => c.label);
 
-  const topKategorie = topBy(r => r.path?.[0]);
-  const topEntscheid = topBy(r => r.entscheidung);
-  const topCL = topBy(r => r.chancenlos);
+  // Zählen pro Hauptkategorie (auch 0 anzeigen)
+  const counts = new Map(firstLevelCats.map(lbl => [lbl, 0]));
+  data.forEach(r => {
+    const k = r.path?.[0] || null;
+    if (counts.has(k)) counts.set(k, counts.get(k) + 1);
+  });
 
-  overview.replaceChildren(
-    chip(`Gesamt: ${total}`),
-    chip(`Kategorie: ${topKategorie}`),
-    chip(`Entscheidung: ${topEntscheid}`),
-    chip(`Chancenlos: ${topCL}`),
-  );
+  // Ausgabe: Gesamt + jede Hauptkategorie
+  const nodes = [ chip(`Gesamt: ${total}`) ];
+  firstLevelCats.forEach(lbl => {
+    nodes.push(chip(`${lbl}: ${counts.get(lbl)}`));
+  });
+
+  overview.replaceChildren(...nodes);
 }
+
 function chip(text){ const el = document.createElement('div'); el.className='chip'; el.textContent=text; return el; }
 
 /** Stats **/
@@ -733,7 +724,7 @@ async function renderStats(){
   if(selAnalyse === 'Entscheidung'){
     nodes.push(renderFilterSection('Entscheidungstyp', ['technisch','taktisch'], 'entscheidungTyp'));
     if(getActive('entscheidungTyp') === 'taktisch'){
-      nodes.push(renderFilterSection('Taktik‑Detail', ['Positionierung','Verhalten'], 'taktik'));
+      nodes.push(renderFilterSection('Taktik-Detail', ['Positionierung','Verhalten'], 'taktik'));
     }
   }
   if(selAnalyse === 'Technik'){
@@ -798,7 +789,7 @@ async function renderStats(){
 
   // Entscheidungstyp & Taktikdetail
   pushCounts('Entscheidungstyp', filtered.map(r=> r.entscheidung||null));
-  pushCounts('Taktik‑Detail', filtered.flatMap(r=> (r.entscheidung==='taktisch' ? (r.taktik||[]).map(x=> x[0].toUpperCase()+x.slice(1)) : [])));
+  pushCounts('Taktik-Detail', filtered.flatMap(r=> (r.entscheidung==='taktisch' ? (r.taktik||[]).map(x=> x[0].toUpperCase()+x.slice(1)) : [])));
 
   // Technik-Items
   pushCounts('Technik', filtered.flatMap(r=> r.technik||[]));
@@ -919,16 +910,63 @@ rawBody.replaceChildren(...filtered.map((r,i)=>{
 }
 
 
-/***********************
- *  Export (CSV, nur Gesamtübersicht) / Wipe
- ************************/
-const btnExport = document.getElementById('btnExport');
-const btnWipe = document.getElementById('btnWipe');
+// ***********************
+//  Export (2 getrennte CSVs) / Wipe
+// ***********************
+const btnExportOverview = document.getElementById('btnExportOverview');
+const btnExportRaw      = document.getElementById('btnExportRaw');
+const btnWipe           = document.getElementById('btnWipe');
 
-btnExport.onclick = async () => {
+// --- Helfer ---
+const esc = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
+const row = (...cells) => cells.map(esc).join(';');
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+
+function analyseOf(r){
+  if(r.chancenlos==='Ja') return 'Chancenlos';
+  if(r.entscheidung) return 'Entscheidung';
+  if(r.technik && r.technik.length) return 'Technik';
+  return '–';
+}
+function countUniverse(values, universe){
+  const m = new Map(universe.map(k => [k, 0]));
+  values.forEach(v => { if (m.has(v)) m.set(v, m.get(v)+1); });
+  return universe.map(k => [k, m.get(k)]);
+}
+
+// Gleiche Pfad-Logik wie in der UI
+function buildFullPath(r){
+  if (Array.isArray(r.pathFull) && r.pathFull.length) return r.pathFull.join(' › ');
+  const trail = [];
+  if (r.chancenlos === "Ja") trail.push("Chancenlos");
+  else if (r.entscheidung === "technisch") trail.push("Entscheidung > technisch");
+  else if (r.entscheidung === "taktisch") {
+    const d = (r.taktik && r.taktik[0]) ? r.taktik[0] : null;
+    trail.push("Entscheidung > taktisch" + (d ? " > " + (d[0].toUpperCase()+d.slice(1)) : ""));
+  } else if (r.technik && r.technik.length) {
+    trail.push("Technik > " + r.technik.join(", "));
+  }
+  return [...(r.path||[]), ...trail].join(' › ');
+}
+
+function downloadCSV(filename, rows){
+  const csv = rows.map(cols => cols.map(esc).join(';')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${filename}-${new Date().toISOString().slice(0,19)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=> URL.revokeObjectURL(url), 2000);
+}
+
+// --- Export NUR Übersicht ---
+btnExportOverview.onclick = async () => {
   const data = await getAllEvents();
 
-  // --- Universen (zeigen auch 0-Werte) ---
+  // Universen (zeigen auch 0-Werte)
   const U = {
     categories: MODEL.root.children.map(c => c.label),
     analyse: ['Chancenlos','Entscheidung','Technik'],
@@ -939,20 +977,7 @@ btnExport.onclick = async () => {
     )),
   };
 
-  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-  const analyseOf = (r)=>{
-    if(r.chancenlos==='Ja') return 'Chancenlos';
-    if(r.entscheidung) return 'Entscheidung';
-    if(r.technik && r.technik.length) return 'Technik';
-    return '–';
-  };
-  const countUniverse = (values, universe) => {
-    const m = new Map(universe.map(k => [k, 0]));
-    values.forEach(v => { if (m.has(v)) m.set(v, m.get(v)+1); });
-    return universe.map(k => [k, m.get(k)]);
-  };
-
-  // --- Zählungen über ALLE Daten (statisch) ---
+  // Zählungen über ALLE Daten
   const byAnalyseAll = countUniverse(data.map(r => analyseOf(r)), U.analyse);
   const byCatAll     = countUniverse(data.map(r => r.path?.[0] || null), U.categories);
   const byDecAll     = countUniverse(data.map(r => r.entscheidung || null), U.decision);
@@ -962,15 +987,16 @@ btnExport.onclick = async () => {
   );
   const byTechAll    = countUniverse(data.flatMap(r => r.technik || []), U.technik);
 
-  // --- CSV bauen (Semikolon-Trenner) ---
-  const esc = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  // CSV aufbauen
   const section = (title, rows) => [
-    [title],                 // Überschrift
-    ['Merkmal','Anzahl'],    // Kopfzeile
-    ...rows                  // Daten
+    [title],
+    ['Merkmal','Anzahl'],
+    ...rows
   ];
   const flat = [
-    ['Gesamtübersicht'], ['Gesamteinträge', String(data.length)], [''],
+    ['Gesamtübersicht'],
+    ['Gesamteinträge', String(data.length)],
+    [''],
     ...section('Analyse (gesamt)', byAnalyseAll),
     [''],
     ...section('Kategorie (gesamt)', byCatAll),
@@ -982,19 +1008,26 @@ btnExport.onclick = async () => {
     ...section('Technik (gesamt)', byTechAll),
   ];
 
-  const csv = flat.map(row => row.map(esc).join(';')).join('\n');
-
-  const blob = new Blob([csv], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; 
-  a.download = `gegentor-gesamtuebersicht-${new Date().toISOString().slice(0,19)}.csv`;
-  document.body.appendChild(a); 
-  a.click(); 
-  a.remove();
-  setTimeout(()=> URL.revokeObjectURL(url), 2000);
+  downloadCSV('gegentor-uebersicht', flat);
 };
 
+// --- Export NUR Rohdaten ---
+btnExportRaw.onclick = async () => {
+  const data = await getAllEvents(); // neueste zuerst
+  const header = ['id','Datum','Pfad komplett'];
+  const rows = [header];
+
+  data.forEach(r => {
+    const date = new Date(r.createdAt).toLocaleString();
+    const pfadFull = buildFullPath(r);
+    rows.push([String(r.id ?? ''), date, pfadFull]);
+  });
+
+  downloadCSV('gegentor-rohdaten', rows);
+};
+
+
+// Wipe bleibt wie gehabt
 btnWipe.onclick = async () => {
   if(confirm('Wirklich ALLE Daten lokal löschen? Dies kann nicht rückgängig gemacht werden.')){
     await clearAll();
@@ -1002,8 +1035,6 @@ btnWipe.onclick = async () => {
     refreshOverview();
   }
 };
-
-
 
 // Initial
 refreshOverview();
